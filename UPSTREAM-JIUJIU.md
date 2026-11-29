@@ -89,3 +89,13 @@ Flutter pub get、静态检查、44 项测试和 release web 构建通过。静�
 | `extensions/RoadNetworkExtension/build/libs/RoadNetworkExtension-0.9.0-jiujiu-folia26.2.1-all.jar` | `9c2eeb0541f0a7c47e9c3fd39b67f3dcef43b941a0ed5cad7f8aab499a222cb2` |
 | `extensions/VaultExtension/build/libs/VaultExtension-0.9.0-jiujiu-folia26.2.1-all.jar` | `b37a308eddbee465ed9463be69cdcf619ed6494464d71b69ab88c85b3a7250a5` |
 | `extensions/WorldGuardExtension/build/libs/WorldGuardExtension-0.9.0-jiujiu-folia26.2.1-all.jar` | `3265ec3256a45e9c023378eefeb12ddbd0027d3f1de81aa4d18826afb8049939` |
+
+## 2026-11-30 卸载事件线程契约修复
+
+版本：`0.9.0-jiujiu-folia26.2.2`。基线：`38bd92be66499cd7f3efe955ad26c526eb274fcf`（上游 jiujiu 分支）。
+
+`TypewriterUnloadEvent` 的异步标记改用 `!Bukkit.isPrimaryThread()`，与目标核心的事件校验保持一致。这里判断的是事件线程契约，不用于判断区域对象归属。原先仅排除全局 tick 线程，会把 RegionShutdownThread 标为异步；目标核心将停服线程视为 tick 线程，因此拒绝该事件。保留原卸载顺序、互斥和错误收集，不在已关闭的调度器上追加任务。
+
+本次修改引擎事件及版本号，未修改扩展接口、配置键、任务数据或网页源码。Java 25 下 Gradle `build check` 通过，229 项引擎测试零失败。另用日志对应的 Shiroha `26.2-DEV-2e5839e` 实际 PaperEventManager 类运行四种线程标志场景：新版全部送达监听器，旧版判断在停服场景抛出相同异常。这是事件契约隔离验证，不等于完整服务器停服或真人客户端验收。
+
+构建沿用 Gradle；发布前从本仓库 app 源码构建网页，随后执行 `engine\gradlew.bat -p engine build check :engine-paper:buildRelease --no-configuration-cache --console=plain`。发布文件命名为 `Typewriter.jar`。现有扩展及配置不需要替换。
