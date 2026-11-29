@@ -4,7 +4,8 @@ import org.bukkit.Bukkit
 import org.bukkit.event.Event
 import org.bukkit.event.HandlerList
 
-class TypewriterUnloadEvent : Event(!Bukkit.isGlobalTickThread()) {
+/** Uses Bukkit's event-thread contract, including Folia's shutdown thread. */
+class TypewriterUnloadEvent : Event(!Bukkit.isPrimaryThread()) {
     override fun getHandlers(): HandlerList = HANDLER_LIST
 
     companion object {
