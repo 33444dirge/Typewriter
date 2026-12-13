@@ -5,6 +5,7 @@ import com.google.gson.annotations.SerializedName
 import com.typewritermc.engine.paper.plugin
 import com.typewritermc.engine.paper.utils.asMini
 import com.typewritermc.engine.paper.utils.foliaScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -23,6 +24,16 @@ import java.text.DateFormat
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
+internal suspend fun checkForUpdates(warn: (String) -> Unit, check: suspend () -> Unit) {
+    try {
+        check()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        warn("Modrinth 版本检查失败，已跳过本次检查（${failure.javaClass.simpleName}）")
+    }
+}
+
 object Modrinth {
     private const val VERSIONS_URL = "https://api.modrinth.com/v2/project/typewriter/version"
     @Volatile private var newVersion: ModrinthVersion? = null
@@ -37,7 +48,7 @@ object Modrinth {
             foliaScheduler.atEntity(player, { notifyPlayer(player) }, null, 100L)
         }
         plugin.listen<PlayerQuitEvent>(listener) { notifiedPlayers.remove(it.player.uniqueId) }
-        loadVersion()
+        checkForUpdates({ if (active) plugin.logger.warning(it) }) { loadVersion() }
     }
 
     fun shutdown() {
@@ -60,7 +71,11 @@ object Modrinth {
             withContext(NonCancellable + Dispatchers.IO) { client.close() }
         }
 
-        if (!active || response.statusCode() != 200) return
+        if (!active) return
+        if (response.statusCode() != 200) {
+            plugin.logger.warning("Modrinth 版本检查返回 HTTP ${response.statusCode()}，已跳过本次检查")
+            return
+        }
 
         val versions = GsonBuilder()
             .setDateFormat(DateFormat.FULL, DateFormat.FULL)
