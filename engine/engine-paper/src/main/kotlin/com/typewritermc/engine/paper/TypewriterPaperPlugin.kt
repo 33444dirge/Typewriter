@@ -22,7 +22,6 @@ import com.typewritermc.engine.paper.entry.temporal.TemporalHandler
 import com.typewritermc.engine.paper.entry.temporal.TemporalPlaceholders
 import com.typewritermc.engine.paper.events.TypewriterUnloadEvent
 import com.typewritermc.engine.paper.extensions.bstats.BStatsMetrics
-import com.typewritermc.engine.paper.extensions.modrinth.Modrinth
 import com.typewritermc.engine.paper.extensions.placeholderapi.PlaceholderExpansion
 import com.typewritermc.engine.paper.extensions.placeholderapi.PlaceholderHandler
 import com.typewritermc.engine.paper.facts.FactDatabase
@@ -73,7 +72,6 @@ import java.io.File
 import java.util.logging.Level.*
 import java.util.logging.Logger
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.time.Duration.Companion.seconds
 
 @Suppress("UnstableApiUsage")
 class TypewriterPaperPlugin : KotlinPlugin(), KoinComponent {
@@ -193,9 +191,6 @@ class TypewriterPaperPlugin : KotlinPlugin(), KoinComponent {
             delay(100)
             load()
             withContext(Dispatchers.IO) { get<CommunicationHandler>().initialize() }
-
-            delay(5.seconds)
-            Modrinth.initialize()
         }
     }
 
@@ -267,7 +262,6 @@ class TypewriterPaperPlugin : KotlinPlugin(), KoinComponent {
     override suspend fun onDisableAsync() {
         if (!stopping.compareAndSet(false, true)) return
         if (!koinStarted) return
-        cleanup("update notifications") { Modrinth.shutdown() }
         cleanup("pending scheduling") { foliaScheduler.close() }
         reloadMutex.withLock {
             try {
