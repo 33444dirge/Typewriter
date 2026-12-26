@@ -315,7 +315,10 @@ private class ExtensionValidator(
     }
 
     fun validate(extension: Extension.LoadedExtension): FailureReason? {
-        if (extension.info.engineVersion != expectedVersion) {
+        // The Modrinth hotfix keeps the previous extension API intact.
+        val compatibleHotfix = expectedVersion == "0.9.0-jiujiu-folia26.2.3" &&
+                extension.info.engineVersion == "0.9.0-jiujiu-folia26.2.2"
+        if (extension.info.engineVersion != expectedVersion && !compatibleHotfix) {
             return FailureReason.VersionMismatch(
                 expected = expectedVersion,
                 found = extension.info.engineVersion
